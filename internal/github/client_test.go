@@ -52,6 +52,42 @@ func TestGetReleaseByTag_NotFoundReturnsSentinel(t *testing.T) {
 	}
 }
 
+func TestGetLatestRelease_Happy(t *testing.T) {
+	httpClient := mock.NewMockedHTTPClient(
+		mock.WithRequestMatch(
+			mock.GetReposReleasesLatestByOwnerByRepo,
+			gh.RepositoryRelease{
+				ID:      gh.Ptr(int64(7)),
+				TagName: gh.Ptr("v0.14.1"),
+			},
+		),
+	)
+	c := releasergh.NewClient(httpClient)
+	r, err := c.GetLatestRelease(context.Background(), "owner", "repo")
+	if err != nil {
+		t.Fatalf("GetLatestRelease: %v", err)
+	}
+	if r.ID != 7 || r.Tag != "v0.14.1" {
+		t.Errorf("got %+v", r)
+	}
+}
+
+func TestGetLatestRelease_NotFoundReturnsSentinel(t *testing.T) {
+	httpClient := mock.NewMockedHTTPClient(
+		mock.WithRequestMatchHandler(
+			mock.GetReposReleasesLatestByOwnerByRepo,
+			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				mock.WriteError(w, http.StatusNotFound, "no releases")
+			}),
+		),
+	)
+	c := releasergh.NewClient(httpClient)
+	_, err := c.GetLatestRelease(context.Background(), "owner", "repo")
+	if !errors.Is(err, releasergh.ErrNotFound) {
+		t.Errorf("expected ErrNotFound, got %v", err)
+	}
+}
+
 func TestCreateRelease_Happy(t *testing.T) {
 	httpClient := mock.NewMockedHTTPClient(
 		mock.WithRequestMatch(
