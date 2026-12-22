@@ -101,6 +101,19 @@ func (c *Client) GetReleaseByTag(ctx context.Context, owner, repo, tag string) (
 	return convertRelease(r), nil
 }
 
+// GetLatestRelease returns the most recent published, non-prerelease
+// release of the repository, or ErrNotFound if it has none.
+func (c *Client) GetLatestRelease(ctx context.Context, owner, repo string) (*Release, error) {
+	r, _, err := c.gh.Repositories.GetLatestRelease(ctx, owner, repo)
+	if err != nil {
+		if is404(err) {
+			return nil, ErrNotFound
+		}
+		return nil, fmt.Errorf("get latest release of %s/%s: %w", owner, repo, err)
+	}
+	return convertRelease(r), nil
+}
+
 // CreateRelease creates a new GitHub release. If the tag does not exist
 // yet, GitHub creates it pointing at in.TargetCommitish.
 func (c *Client) CreateRelease(ctx context.Context, owner, repo string, in ReleaseInput) (*Release, error) {

@@ -11,6 +11,7 @@ import (
 	"github.com/bombfork/releaser/internal/adapter"
 	"github.com/bombfork/releaser/internal/adapters"
 	"github.com/bombfork/releaser/internal/config"
+	"github.com/bombfork/releaser/internal/github"
 	"github.com/bombfork/releaser/internal/release"
 )
 
@@ -126,6 +127,14 @@ would do.`,
 }
 
 func runReleasePrepare(cmd *cobra.Command, repoRoot string, dryRun bool) error {
+	var client *github.Client
+	err := prepareRelease(cmd, repoRoot, dryRun, &client)
+	return withOutdatedNotice(cmd.Context(), cmd.ErrOrStderr(), client, err)
+}
+
+// prepareRelease stores the authenticated client in *client as soon as
+// it exists, so the caller can reuse it even when a later step fails.
+func prepareRelease(cmd *cobra.Command, repoRoot string, dryRun bool, client **github.Client) error {
 	cfg, ad, err := loadConfigAndAdapter(repoRoot)
 	if err != nil {
 		return err
@@ -134,6 +143,7 @@ func runReleasePrepare(cmd *cobra.Command, repoRoot string, dryRun bool) error {
 	if err != nil {
 		return err
 	}
+	*client = deps.Client
 	sw := openStepSummary()
 	defer func() { _ = sw.Close() }()
 	return release.Prepare(cmd.Context(), repoRoot, release.PrepareInputs{
@@ -185,6 +195,14 @@ in dry-run mode; safety-check failures become warnings.`,
 }
 
 func runReleasePublish(cmd *cobra.Command, repoRoot string, force, dryRun bool) error {
+	var client *github.Client
+	err := publishRelease(cmd, repoRoot, force, dryRun, &client)
+	return withOutdatedNotice(cmd.Context(), cmd.ErrOrStderr(), client, err)
+}
+
+// publishRelease stores the authenticated client in *client as soon as
+// it exists, so the caller can reuse it even when a later step fails.
+func publishRelease(cmd *cobra.Command, repoRoot string, force, dryRun bool, client **github.Client) error {
 	cfg, ad, err := loadConfigAndAdapter(repoRoot)
 	if err != nil {
 		return err
@@ -193,6 +211,7 @@ func runReleasePublish(cmd *cobra.Command, repoRoot string, force, dryRun bool) 
 	if err != nil {
 		return err
 	}
+	*client = deps.Client
 	sw := openStepSummary()
 	defer func() { _ = sw.Close() }()
 	return release.Publish(cmd.Context(), repoRoot, release.PublishInputs{

@@ -85,6 +85,23 @@ mise use github:bombfork/releaser
 
 This repository also ships a composite action that downloads the matching released binary and invokes it from a workflow. Action and CLI share a single release; the action ref and the binary version are always the same.
 
+### Keeping the pinned version current
+
+Nothing bumps the pin in a repository that uses releaser: it keeps running the version that generated its workflow until someone updates it. To move to a newer release:
+
+1. Upgrade the CLI: `mise use github:bombfork/releaser@latest`.
+2. Run `releaser generate` at the repository root.
+3. Commit the regenerated workflow.
+
+Do not edit the pin by hand. It has two halves that must match — the `uses: bombfork/releaser@<commit-sha> # vX.Y.Z` ref and the `version: vX.Y.Z` input next to it — and a new release can change the rest of the workflow too. Dependabot and Renovate only bump the `uses:` SHA, which leaves the action downloading the old binary; do not let them manage this line.
+
+To make an outdated pin visible, `releaser release prepare` and `releaser release publish` compare their own version with the latest bombfork/releaser release:
+
+- When a newer release exists, the run emits a warning — a `::warning::` annotation on the workflow run in CI, a line on stderr locally.
+- When the run also fails, the error message ends with the running and the latest version, since the failure may already be fixed upstream.
+
+The check is best-effort: if the latest release cannot be determined within a few seconds, the run proceeds without it.
+
 ## Scope of v1
 
 Single-project repositories only. The user provides:
