@@ -7,7 +7,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v6"
 )
 
 // DetectRepoSlug returns the owner and repository name for the project at

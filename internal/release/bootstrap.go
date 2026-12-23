@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"sort"
 
-	"github.com/go-git/go-git/v5/plumbing/transport"
+	"github.com/go-git/go-git/v6/plumbing/transport"
 
 	"github.com/bombfork/releaser/internal/adapter"
 	"github.com/bombfork/releaser/internal/config"
