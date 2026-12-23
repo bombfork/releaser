@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"strings"
 
-	gh "github.com/google/go-github/v86/github"
+	gh "github.com/google/go-github/v94/github"
 )
 
 // FileChange describes a single tree-entry addition or update destined
@@ -74,16 +74,16 @@ func (c *Client) CreateCommit(
 			}
 			encoded := base64.StdEncoding.EncodeToString(f.Content)
 			created, _, err := c.gh.Git.CreateBlob(ctx, owner, repo, gh.Blob{
-				Content:  gh.Ptr(encoded),
-				Encoding: gh.Ptr("base64"),
+				Content:  encoded,
+				Encoding: new("base64"),
 			})
 			if err != nil {
 				return "", fmt.Errorf("create blob for %s: %w", f.Path, err)
 			}
 			entries = append(entries, &gh.TreeEntry{
-				Path: gh.Ptr(f.Path),
-				Mode: gh.Ptr(f.Mode),
-				Type: gh.Ptr("blob"),
+				Path: new(f.Path),
+				Mode: new(f.Mode),
+				Type: new("blob"),
 				SHA:  created.SHA,
 			})
 		}
@@ -98,9 +98,9 @@ func (c *Client) CreateCommit(
 	}
 
 	created, _, err := c.gh.Git.CreateCommit(ctx, owner, repo, gh.Commit{
-		Message: gh.Ptr(message),
-		Tree:    &gh.Tree{SHA: gh.Ptr(treeSHA)},
-		Parents: []*gh.Commit{{SHA: gh.Ptr(parentSHA)}},
+		Message: new(message),
+		Tree:    &gh.Tree{SHA: new(treeSHA)},
+		Parents: []*gh.Commit{{SHA: new(parentSHA)}},
 	}, nil)
 	if err != nil {
 		return "", fmt.Errorf("create commit: %w", err)
@@ -123,7 +123,7 @@ func (c *Client) CreateCommit(
 	case err == nil:
 		if _, _, err := c.gh.Git.UpdateRef(ctx, owner, repo, refPath, gh.UpdateRef{
 			SHA:   newSHA,
-			Force: gh.Ptr(true),
+			Force: new(true),
 		}); err != nil {
 			return "", fmt.Errorf("update ref %s: %w", refPath, err)
 		}

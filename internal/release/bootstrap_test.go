@@ -16,7 +16,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	gh "github.com/google/go-github/v86/github"
+	gh "github.com/google/go-github/v94/github"
 	"github.com/migueleliasweb/go-github-mock/src/mock"
 
 	"github.com/bombfork/releaser/internal/adapter/generic"
@@ -104,7 +104,7 @@ func buildBootstrapMock(t *testing.T) (*http.Client, *bootstrapCounters) {
 			mock.GetReposByOwnerByRepo,
 			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				c.getRepo.Add(1)
-				_ = json.NewEncoder(w).Encode(gh.Repository{DefaultBranch: gh.Ptr("main")})
+				_ = json.NewEncoder(w).Encode(gh.Repository{DefaultBranch: new("main")})
 			}),
 		),
 		mock.WithRequestMatchHandler(
@@ -119,11 +119,11 @@ func buildBootstrapMock(t *testing.T) (*http.Client, *bootstrapCounters) {
 			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				c.prCreate.Add(1)
 				_ = json.NewEncoder(w).Encode(gh.PullRequest{
-					Number: gh.Ptr(7),
-					Title:  gh.Ptr("chore(release): v0.1.0"),
-					State:  gh.Ptr("open"),
-					Head:   &gh.PullRequestBranch{Ref: gh.Ptr("releaser/pending-release")},
-					Base:   &gh.PullRequestBranch{Ref: gh.Ptr("main")},
+					Number: new(7),
+					Title:  new("chore(release): v0.1.0"),
+					State:  new("open"),
+					Head:   &gh.PullRequestBranch{Ref: new("releaser/pending-release")},
+					Base:   &gh.PullRequestBranch{Ref: new("main")},
 				})
 			}),
 		),
@@ -131,7 +131,7 @@ func buildBootstrapMock(t *testing.T) (*http.Client, *bootstrapCounters) {
 			mock.PatchReposPullsByOwnerByRepoByPullNumber,
 			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				c.prUpdate.Add(1)
-				_ = json.NewEncoder(w).Encode(gh.PullRequest{Number: gh.Ptr(7)})
+				_ = json.NewEncoder(w).Encode(gh.PullRequest{Number: new(7)})
 			}),
 		),
 		mock.WithRequestMatchHandler(
@@ -139,8 +139,8 @@ func buildBootstrapMock(t *testing.T) (*http.Client, *bootstrapCounters) {
 			http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				parts := strings.Split(r.URL.Path, "/")
 				_ = json.NewEncoder(w).Encode(gh.Commit{
-					SHA:  gh.Ptr(parts[len(parts)-1]),
-					Tree: &gh.Tree{SHA: gh.Ptr("base-tree-sha")},
+					SHA:  new(parts[len(parts)-1]),
+					Tree: &gh.Tree{SHA: new("base-tree-sha")},
 				})
 			}),
 		),
@@ -154,7 +154,7 @@ func buildBootstrapMock(t *testing.T) (*http.Client, *bootstrapCounters) {
 				blobIdx++
 				sha := "blob-sha-" + string(rune('0'+blobIdx))
 				c.mu.Unlock()
-				_ = json.NewEncoder(w).Encode(gh.Blob{SHA: gh.Ptr(sha)})
+				_ = json.NewEncoder(w).Encode(gh.Blob{SHA: new(sha)})
 			}),
 		),
 		mock.WithRequestMatchHandler(
@@ -168,7 +168,7 @@ func buildBootstrapMock(t *testing.T) (*http.Client, *bootstrapCounters) {
 				c.mu.Lock()
 				c.treeEntries = append(c.treeEntries, body.Tree...)
 				c.mu.Unlock()
-				_ = json.NewEncoder(w).Encode(gh.Tree{SHA: gh.Ptr("new-tree-sha")})
+				_ = json.NewEncoder(w).Encode(gh.Tree{SHA: new("new-tree-sha")})
 			}),
 		),
 		mock.WithRequestMatchHandler(
@@ -178,7 +178,7 @@ func buildBootstrapMock(t *testing.T) (*http.Client, *bootstrapCounters) {
 				c.mu.Lock()
 				_ = json.Unmarshal(body, &c.commit)
 				c.mu.Unlock()
-				_ = json.NewEncoder(w).Encode(gh.Commit{SHA: gh.Ptr("new-commit-sha")})
+				_ = json.NewEncoder(w).Encode(gh.Commit{SHA: new("new-commit-sha")})
 			}),
 		),
 		mock.WithRequestMatchHandler(
@@ -193,8 +193,8 @@ func buildBootstrapMock(t *testing.T) (*http.Client, *bootstrapCounters) {
 			mock.PostReposGitRefsByOwnerByRepo,
 			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				_ = json.NewEncoder(w).Encode(gh.Reference{
-					Ref:    gh.Ptr("refs/heads/releaser/pending-release"),
-					Object: &gh.GitObject{SHA: gh.Ptr("new-commit-sha")},
+					Ref:    new("refs/heads/releaser/pending-release"),
+					Object: &gh.GitObject{SHA: new("new-commit-sha")},
 				})
 			}),
 		),
@@ -353,18 +353,18 @@ func TestBootstrap_ReturnsExistsSentinelWhenPROpen(t *testing.T) {
 		mock.WithRequestMatchHandler(
 			mock.GetReposByOwnerByRepo,
 			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-				_ = json.NewEncoder(w).Encode(gh.Repository{DefaultBranch: gh.Ptr("main")})
+				_ = json.NewEncoder(w).Encode(gh.Repository{DefaultBranch: new("main")})
 			}),
 		),
 		mock.WithRequestMatchHandler(
 			mock.GetReposPullsByOwnerByRepo,
 			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				_ = json.NewEncoder(w).Encode([]gh.PullRequest{{
-					Number: gh.Ptr(11),
-					Title:  gh.Ptr("chore(release): v0.1.0"),
-					State:  gh.Ptr("open"),
-					Head:   &gh.PullRequestBranch{Ref: gh.Ptr("releaser/pending-release")},
-					Base:   &gh.PullRequestBranch{Ref: gh.Ptr("main")},
+					Number: new(11),
+					Title:  new("chore(release): v0.1.0"),
+					State:  new("open"),
+					Head:   &gh.PullRequestBranch{Ref: new("releaser/pending-release")},
+					Base:   &gh.PullRequestBranch{Ref: new("main")},
 				}})
 			}),
 		),
@@ -372,14 +372,14 @@ func TestBootstrap_ReturnsExistsSentinelWhenPROpen(t *testing.T) {
 			mock.PostReposPullsByOwnerByRepo,
 			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				prCreate.Add(1)
-				_ = json.NewEncoder(w).Encode(gh.PullRequest{Number: gh.Ptr(11)})
+				_ = json.NewEncoder(w).Encode(gh.PullRequest{Number: new(11)})
 			}),
 		),
 		mock.WithRequestMatchHandler(
 			mock.PatchReposPullsByOwnerByRepoByPullNumber,
 			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				prUpdate.Add(1)
-				_ = json.NewEncoder(w).Encode(gh.PullRequest{Number: gh.Ptr(11)})
+				_ = json.NewEncoder(w).Encode(gh.PullRequest{Number: new(11)})
 			}),
 		),
 	)
@@ -437,18 +437,18 @@ func TestBootstrap_ReplaceUpdatesExistingPR(t *testing.T) {
 		mock.WithRequestMatchHandler(
 			mock.GetReposByOwnerByRepo,
 			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-				_ = json.NewEncoder(w).Encode(gh.Repository{DefaultBranch: gh.Ptr("main")})
+				_ = json.NewEncoder(w).Encode(gh.Repository{DefaultBranch: new("main")})
 			}),
 		),
 		mock.WithRequestMatchHandler(
 			mock.GetReposPullsByOwnerByRepo,
 			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				_ = json.NewEncoder(w).Encode([]gh.PullRequest{{
-					Number: gh.Ptr(11),
-					Title:  gh.Ptr("chore(release): v0.1.0"),
-					State:  gh.Ptr("open"),
-					Head:   &gh.PullRequestBranch{Ref: gh.Ptr("releaser/pending-release")},
-					Base:   &gh.PullRequestBranch{Ref: gh.Ptr("main")},
+					Number: new(11),
+					Title:  new("chore(release): v0.1.0"),
+					State:  new("open"),
+					Head:   &gh.PullRequestBranch{Ref: new("releaser/pending-release")},
+					Base:   &gh.PullRequestBranch{Ref: new("main")},
 				}})
 			}),
 		),
@@ -456,51 +456,51 @@ func TestBootstrap_ReplaceUpdatesExistingPR(t *testing.T) {
 			mock.PostReposPullsByOwnerByRepo,
 			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				prCreate.Add(1)
-				_ = json.NewEncoder(w).Encode(gh.PullRequest{Number: gh.Ptr(11)})
+				_ = json.NewEncoder(w).Encode(gh.PullRequest{Number: new(11)})
 			}),
 		),
 		mock.WithRequestMatchHandler(
 			mock.PatchReposPullsByOwnerByRepoByPullNumber,
 			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				prUpdate.Add(1)
-				_ = json.NewEncoder(w).Encode(gh.PullRequest{Number: gh.Ptr(11)})
+				_ = json.NewEncoder(w).Encode(gh.PullRequest{Number: new(11)})
 			}),
 		),
 		mock.WithRequestMatchHandler(
 			mock.GetReposGitCommitsByOwnerByRepoByCommitSha,
 			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-				_ = json.NewEncoder(w).Encode(gh.Commit{Tree: &gh.Tree{SHA: gh.Ptr("base-tree-sha")}})
+				_ = json.NewEncoder(w).Encode(gh.Commit{Tree: &gh.Tree{SHA: new("base-tree-sha")}})
 			}),
 		),
 		mock.WithRequestMatchHandler(
 			mock.PostReposGitBlobsByOwnerByRepo,
 			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-				_ = json.NewEncoder(w).Encode(gh.Blob{SHA: gh.Ptr("blob-sha")})
+				_ = json.NewEncoder(w).Encode(gh.Blob{SHA: new("blob-sha")})
 			}),
 		),
 		mock.WithRequestMatchHandler(
 			mock.PostReposGitTreesByOwnerByRepo,
 			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-				_ = json.NewEncoder(w).Encode(gh.Tree{SHA: gh.Ptr("new-tree-sha")})
+				_ = json.NewEncoder(w).Encode(gh.Tree{SHA: new("new-tree-sha")})
 			}),
 		),
 		mock.WithRequestMatchHandler(
 			mock.PostReposGitCommitsByOwnerByRepo,
 			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-				_ = json.NewEncoder(w).Encode(gh.Commit{SHA: gh.Ptr("new-commit-sha")})
+				_ = json.NewEncoder(w).Encode(gh.Commit{SHA: new("new-commit-sha")})
 			}),
 		),
 		mock.WithRequestMatchHandler(
 			mock.GetReposGitRefByOwnerByRepoByRef,
 			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				// Replace scenario: the bootstrap branch already exists.
-				_ = json.NewEncoder(w).Encode(gh.Reference{Object: &gh.GitObject{SHA: gh.Ptr("old-branch-sha")}})
+				_ = json.NewEncoder(w).Encode(gh.Reference{Object: &gh.GitObject{SHA: new("old-branch-sha")}})
 			}),
 		),
 		mock.WithRequestMatchHandler(
 			mock.PatchReposGitRefsByOwnerByRepoByRef,
 			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-				_ = json.NewEncoder(w).Encode(gh.Reference{Object: &gh.GitObject{SHA: gh.Ptr("new-commit-sha")}})
+				_ = json.NewEncoder(w).Encode(gh.Reference{Object: &gh.GitObject{SHA: new("new-commit-sha")}})
 			}),
 		),
 	)

@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	gh "github.com/google/go-github/v86/github"
+	gh "github.com/google/go-github/v94/github"
 	"github.com/migueleliasweb/go-github-mock/src/mock"
 
 	releasergh "github.com/bombfork/releaser/internal/github"
@@ -56,8 +56,8 @@ func gitDataMock(t *testing.T, refMissing bool) (*http.Client, *gitDataCapture) 
 				parts := strings.Split(r.URL.Path, "/")
 				cap.getCommitSHA = parts[len(parts)-1]
 				_ = json.NewEncoder(w).Encode(gh.Commit{
-					SHA:  gh.Ptr(cap.getCommitSHA),
-					Tree: &gh.Tree{SHA: gh.Ptr("base-tree-sha")},
+					SHA:  new(cap.getCommitSHA),
+					Tree: &gh.Tree{SHA: new("base-tree-sha")},
 				})
 			}),
 		),
@@ -70,7 +70,7 @@ func gitDataMock(t *testing.T, refMissing bool) (*http.Client, *gitDataCapture) 
 				}
 				cap.blobs = append(cap.blobs, body)
 				blobIdx++
-				_ = json.NewEncoder(w).Encode(gh.Blob{SHA: gh.Ptr(blobSHA(blobIdx))})
+				_ = json.NewEncoder(w).Encode(gh.Blob{SHA: new(blobSHA(blobIdx))})
 			}),
 		),
 		mock.WithRequestMatchHandler(
@@ -85,7 +85,7 @@ func gitDataMock(t *testing.T, refMissing bool) (*http.Client, *gitDataCapture) 
 				}
 				cap.treeBaseSHAs = append(cap.treeBaseSHAs, body.BaseTree)
 				cap.treeEntries = append(cap.treeEntries, body.Tree...)
-				_ = json.NewEncoder(w).Encode(gh.Tree{SHA: gh.Ptr("new-tree-sha")})
+				_ = json.NewEncoder(w).Encode(gh.Tree{SHA: new("new-tree-sha")})
 			}),
 		),
 		mock.WithRequestMatchHandler(
@@ -93,7 +93,7 @@ func gitDataMock(t *testing.T, refMissing bool) (*http.Client, *gitDataCapture) 
 			http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				body, _ := io.ReadAll(r.Body)
 				_ = json.Unmarshal(body, &cap.commit)
-				_ = json.NewEncoder(w).Encode(gh.Commit{SHA: gh.Ptr("new-commit-sha")})
+				_ = json.NewEncoder(w).Encode(gh.Commit{SHA: new("new-commit-sha")})
 			}),
 		),
 		mock.WithRequestMatchHandler(
@@ -104,8 +104,8 @@ func gitDataMock(t *testing.T, refMissing bool) (*http.Client, *gitDataCapture) 
 					return
 				}
 				_ = json.NewEncoder(w).Encode(gh.Reference{
-					Ref:    gh.Ptr(r.URL.Path),
-					Object: &gh.GitObject{SHA: gh.Ptr("old-branch-sha")},
+					Ref:    new(r.URL.Path),
+					Object: &gh.GitObject{SHA: new("old-branch-sha")},
 				})
 			}),
 		),
@@ -115,8 +115,8 @@ func gitDataMock(t *testing.T, refMissing bool) (*http.Client, *gitDataCapture) 
 				cap.updateCalls.Add(1)
 				_ = json.NewDecoder(r.Body).Decode(&cap.updateRef)
 				_ = json.NewEncoder(w).Encode(gh.Reference{
-					Ref:    gh.Ptr(r.URL.Path),
-					Object: &gh.GitObject{SHA: gh.Ptr("new-commit-sha")},
+					Ref:    new(r.URL.Path),
+					Object: &gh.GitObject{SHA: new("new-commit-sha")},
 				})
 			}),
 		),
@@ -126,8 +126,8 @@ func gitDataMock(t *testing.T, refMissing bool) (*http.Client, *gitDataCapture) 
 				cap.createCalls.Add(1)
 				_ = json.NewDecoder(r.Body).Decode(&cap.createRef)
 				_ = json.NewEncoder(w).Encode(gh.Reference{
-					Ref:    gh.Ptr(cap.createRef.Ref),
-					Object: &gh.GitObject{SHA: gh.Ptr("new-commit-sha")},
+					Ref:    new(cap.createRef.Ref),
+					Object: &gh.GitObject{SHA: new("new-commit-sha")},
 				})
 			}),
 		),
@@ -165,7 +165,7 @@ func TestCreateCommit_HappyPath(t *testing.T) {
 		t.Fatalf("captured %d blob calls, want 2", len(cap.blobs))
 	}
 	for i, want := range []string{"VERSION := 0.2.0\nall:\n", "#!/bin/sh\nexit 0\n"} {
-		decoded, err := base64.StdEncoding.DecodeString(*cap.blobs[i].Content)
+		decoded, err := base64.StdEncoding.DecodeString(cap.blobs[i].Content)
 		if err != nil {
 			t.Fatalf("blob %d not base64: %v", i, err)
 		}

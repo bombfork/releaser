@@ -15,7 +15,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	gh "github.com/google/go-github/v86/github"
+	gh "github.com/google/go-github/v94/github"
 	"github.com/migueleliasweb/go-github-mock/src/mock"
 
 	"github.com/bombfork/releaser/internal/adapter/generic"
@@ -109,7 +109,7 @@ func buildPrepareMock(t *testing.T) (*http.Client, *prepareCounters) {
 			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				c.getRepo.Add(1)
 				_ = json.NewEncoder(w).Encode(gh.Repository{
-					DefaultBranch: gh.Ptr("main"),
+					DefaultBranch: new("main"),
 				})
 			}),
 		),
@@ -121,10 +121,10 @@ func buildPrepareMock(t *testing.T) (*http.Client, *prepareCounters) {
 					return
 				}
 				_ = json.NewEncoder(w).Encode([]gh.PullRequest{{
-					Number: gh.Ptr(42),
-					State:  gh.Ptr("open"),
-					Head:   &gh.PullRequestBranch{Ref: gh.Ptr("releaser/pending-release")},
-					Base:   &gh.PullRequestBranch{Ref: gh.Ptr("main")},
+					Number: new(42),
+					State:  new("open"),
+					Head:   &gh.PullRequestBranch{Ref: new("releaser/pending-release")},
+					Base:   &gh.PullRequestBranch{Ref: new("main")},
 				}})
 			}),
 		),
@@ -133,10 +133,10 @@ func buildPrepareMock(t *testing.T) (*http.Client, *prepareCounters) {
 			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				c.prCreate.Add(1)
 				_ = json.NewEncoder(w).Encode(gh.PullRequest{
-					Number: gh.Ptr(42),
-					State:  gh.Ptr("open"),
-					Head:   &gh.PullRequestBranch{Ref: gh.Ptr("releaser/pending-release")},
-					Base:   &gh.PullRequestBranch{Ref: gh.Ptr("main")},
+					Number: new(42),
+					State:  new("open"),
+					Head:   &gh.PullRequestBranch{Ref: new("releaser/pending-release")},
+					Base:   &gh.PullRequestBranch{Ref: new("main")},
 				})
 			}),
 		),
@@ -144,7 +144,7 @@ func buildPrepareMock(t *testing.T) (*http.Client, *prepareCounters) {
 			mock.PatchReposPullsByOwnerByRepoByPullNumber,
 			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				c.prUpdate.Add(1)
-				_ = json.NewEncoder(w).Encode(gh.PullRequest{Number: gh.Ptr(42)})
+				_ = json.NewEncoder(w).Encode(gh.PullRequest{Number: new(42)})
 			}),
 		),
 		mock.WithRequestMatchHandler(
@@ -155,8 +155,8 @@ func buildPrepareMock(t *testing.T) (*http.Client, *prepareCounters) {
 				c.getCommitFor = parts[len(parts)-1]
 				c.mu.Unlock()
 				_ = json.NewEncoder(w).Encode(gh.Commit{
-					SHA:  gh.Ptr(parts[len(parts)-1]),
-					Tree: &gh.Tree{SHA: gh.Ptr("base-tree-sha")},
+					SHA:  new(parts[len(parts)-1]),
+					Tree: &gh.Tree{SHA: new("base-tree-sha")},
 				})
 			}),
 		),
@@ -170,7 +170,7 @@ func buildPrepareMock(t *testing.T) (*http.Client, *prepareCounters) {
 				blobIdx++
 				sha := "blob-sha-" + string(rune('0'+blobIdx))
 				c.mu.Unlock()
-				_ = json.NewEncoder(w).Encode(gh.Blob{SHA: gh.Ptr(sha)})
+				_ = json.NewEncoder(w).Encode(gh.Blob{SHA: new(sha)})
 			}),
 		),
 		mock.WithRequestMatchHandler(
@@ -184,7 +184,7 @@ func buildPrepareMock(t *testing.T) (*http.Client, *prepareCounters) {
 				c.mu.Lock()
 				c.treeEntries = append(c.treeEntries, body.Tree...)
 				c.mu.Unlock()
-				_ = json.NewEncoder(w).Encode(gh.Tree{SHA: gh.Ptr("new-tree-sha")})
+				_ = json.NewEncoder(w).Encode(gh.Tree{SHA: new("new-tree-sha")})
 			}),
 		),
 		mock.WithRequestMatchHandler(
@@ -194,15 +194,15 @@ func buildPrepareMock(t *testing.T) (*http.Client, *prepareCounters) {
 				c.mu.Lock()
 				_ = json.Unmarshal(body, &c.commit)
 				c.mu.Unlock()
-				_ = json.NewEncoder(w).Encode(gh.Commit{SHA: gh.Ptr("new-commit-sha")})
+				_ = json.NewEncoder(w).Encode(gh.Commit{SHA: new("new-commit-sha")})
 			}),
 		),
 		mock.WithRequestMatchHandler(
 			mock.GetReposGitRefByOwnerByRepoByRef,
 			http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				_ = json.NewEncoder(w).Encode(gh.Reference{
-					Ref:    gh.Ptr(r.URL.Path),
-					Object: &gh.GitObject{SHA: gh.Ptr("old-branch-sha")},
+					Ref:    new(r.URL.Path),
+					Object: &gh.GitObject{SHA: new("old-branch-sha")},
 				})
 			}),
 		),
@@ -217,8 +217,8 @@ func buildPrepareMock(t *testing.T) (*http.Client, *prepareCounters) {
 				c.updateRefForce = ur.Force
 				c.mu.Unlock()
 				_ = json.NewEncoder(w).Encode(gh.Reference{
-					Ref:    gh.Ptr(r.URL.Path),
-					Object: &gh.GitObject{SHA: gh.Ptr(ur.SHA)},
+					Ref:    new(r.URL.Path),
+					Object: &gh.GitObject{SHA: new(ur.SHA)},
 				})
 			}),
 		),
@@ -233,8 +233,8 @@ func buildPrepareMock(t *testing.T) (*http.Client, *prepareCounters) {
 				c.createRefSHA = cr.SHA
 				c.mu.Unlock()
 				_ = json.NewEncoder(w).Encode(gh.Reference{
-					Ref:    gh.Ptr(cr.Ref),
-					Object: &gh.GitObject{SHA: gh.Ptr(cr.SHA)},
+					Ref:    new(cr.Ref),
+					Object: &gh.GitObject{SHA: new(cr.SHA)},
 				})
 			}),
 		),
@@ -599,43 +599,43 @@ func TestPrepare_SummaryOnError(t *testing.T) {
 		mock.WithRequestMatchHandler(
 			mock.GetReposByOwnerByRepo,
 			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-				_ = json.NewEncoder(w).Encode(gh.Repository{DefaultBranch: gh.Ptr("main")})
+				_ = json.NewEncoder(w).Encode(gh.Repository{DefaultBranch: new("main")})
 			}),
 		),
 		mock.WithRequestMatchHandler(
 			mock.GetReposGitCommitsByOwnerByRepoByCommitSha,
 			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-				_ = json.NewEncoder(w).Encode(gh.Commit{Tree: &gh.Tree{SHA: gh.Ptr("base-tree-sha")}})
+				_ = json.NewEncoder(w).Encode(gh.Commit{Tree: &gh.Tree{SHA: new("base-tree-sha")}})
 			}),
 		),
 		mock.WithRequestMatchHandler(
 			mock.PostReposGitBlobsByOwnerByRepo,
 			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-				_ = json.NewEncoder(w).Encode(gh.Blob{SHA: gh.Ptr("blob-sha")})
+				_ = json.NewEncoder(w).Encode(gh.Blob{SHA: new("blob-sha")})
 			}),
 		),
 		mock.WithRequestMatchHandler(
 			mock.PostReposGitTreesByOwnerByRepo,
 			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-				_ = json.NewEncoder(w).Encode(gh.Tree{SHA: gh.Ptr("new-tree-sha")})
+				_ = json.NewEncoder(w).Encode(gh.Tree{SHA: new("new-tree-sha")})
 			}),
 		),
 		mock.WithRequestMatchHandler(
 			mock.PostReposGitCommitsByOwnerByRepo,
 			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-				_ = json.NewEncoder(w).Encode(gh.Commit{SHA: gh.Ptr("new-commit-sha")})
+				_ = json.NewEncoder(w).Encode(gh.Commit{SHA: new("new-commit-sha")})
 			}),
 		),
 		mock.WithRequestMatchHandler(
 			mock.GetReposGitRefByOwnerByRepoByRef,
 			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-				_ = json.NewEncoder(w).Encode(gh.Reference{Object: &gh.GitObject{SHA: gh.Ptr("old-branch-sha")}})
+				_ = json.NewEncoder(w).Encode(gh.Reference{Object: &gh.GitObject{SHA: new("old-branch-sha")}})
 			}),
 		),
 		mock.WithRequestMatchHandler(
 			mock.PatchReposGitRefsByOwnerByRepoByRef,
 			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-				_ = json.NewEncoder(w).Encode(gh.Reference{Object: &gh.GitObject{SHA: gh.Ptr("new-commit-sha")}})
+				_ = json.NewEncoder(w).Encode(gh.Reference{Object: &gh.GitObject{SHA: new("new-commit-sha")}})
 			}),
 		),
 		mock.WithRequestMatchHandler(

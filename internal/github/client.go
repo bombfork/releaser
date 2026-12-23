@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"os"
 
-	gh "github.com/google/go-github/v86/github"
+	gh "github.com/google/go-github/v94/github"
 )
 
 // Client wraps go-github with the narrow surface the releaser needs.
@@ -21,16 +21,30 @@ type Client struct {
 	gh *gh.Client
 }
 
-// NewClient wraps an existing *http.Client. Pass nil for the default
-// (unauthenticated) client, or a mocked client in tests.
+// NewClient returns a client that sends its requests through the
+// transport of httpClient. Pass nil for the default (unauthenticated)
+// client, or a mocked client in tests.
 func NewClient(httpClient *http.Client) *Client {
-	return &Client{gh: gh.NewClient(httpClient)}
+	var options []gh.ClientOptionsFunc
+	if httpClient != nil && httpClient.Transport != nil {
+		options = append(options, gh.WithTransport(httpClient.Transport))
+	}
+	client, err := gh.NewClient(options...)
+	if err != nil {
+		// go-github only rejects a nil transport, which is not passed.
+		panic(fmt.Sprintf("create the GitHub client: %v", err))
+	}
+	return &Client{gh: client}
 }
 
 // NewClientFromToken returns a client authenticated with the given token
-// using go-github's WithAuthToken helper.
-func NewClientFromToken(token string) *Client {
-	return &Client{gh: gh.NewClient(nil).WithAuthToken(token)}
+// using go-github's WithAuthToken option, which rejects an empty token.
+func NewClientFromToken(token string) (*Client, error) {
+	client, err := gh.NewClient(gh.WithAuthToken(token))
+	if err != nil {
+		return nil, fmt.Errorf("create the GitHub client: %w", err)
+	}
+	return &Client{gh: client}, nil
 }
 
 // --- Repository -------------------------------------------------------
@@ -117,12 +131,12 @@ func (c *Client) GetLatestRelease(ctx context.Context, owner, repo string) (*Rel
 // CreateRelease creates a new GitHub release. If the tag does not exist
 // yet, GitHub creates it pointing at in.TargetCommitish.
 func (c *Client) CreateRelease(ctx context.Context, owner, repo string, in ReleaseInput) (*Release, error) {
-	payload := &gh.RepositoryRelease{
-		TagName:         gh.Ptr(in.Tag),
-		Name:            gh.Ptr(in.Name),
-		Body:            gh.Ptr(in.Body),
-		TargetCommitish: gh.Ptr(in.TargetCommitish),
-		Draft:           gh.Ptr(in.Draft),
+	payload := gh.CreateReleaseRequest{
+		TagName:         in.Tag,
+		Name:            new(in.Name),
+		Body:            new(in.Body),
+		TargetCommitish: new(in.TargetCommitish),
+		Draft:           new(in.Draft),
 	}
 	r, _, err := c.gh.Repositories.CreateRelease(ctx, owner, repo, payload)
 	if err != nil {
@@ -192,11 +206,11 @@ func (c *Client) GetPRByHead(ctx context.Context, owner, repo, headBranch string
 
 // CreatePR opens a new pull request.
 func (c *Client) CreatePR(ctx context.Context, owner, repo string, in PRInput) (*PR, error) {
-	payload := &gh.NewPullRequest{
-		Title: gh.Ptr(in.Title),
-		Body:  gh.Ptr(in.Body),
-		Head:  gh.Ptr(in.Head),
-		Base:  gh.Ptr(in.Base),
+	payload := gh.CreatePullRequest{
+		Title: new(in.Title),
+		Body:  new(in.Body),
+		Head:  in.Head,
+		Base:  in.Base,
 	}
 	pr, _, err := c.gh.PullRequests.Create(ctx, owner, repo, payload)
 	if err != nil {

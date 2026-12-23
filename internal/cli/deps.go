@@ -46,7 +46,10 @@ func buildReleaseDeps(ctx context.Context, repoRoot string, out io.Writer) (rele
 		if err != nil {
 			return releaseDeps{}, fmt.Errorf("resolve github token: %w", err)
 		}
-		client := github.NewClientFromToken(token)
+		client, err := github.NewClientFromToken(token)
+		if err != nil {
+			return releaseDeps{}, err
+		}
 		return releaseDeps{
 			Client:    client,
 			Auth:      release.TokenAuth(token),
@@ -61,7 +64,10 @@ func buildReleaseDeps(ctx context.Context, repoRoot string, out io.Writer) (rele
 	if err != nil {
 		return releaseDeps{}, err
 	}
-	client := github.NewClientFromToken(token)
+	client, err := github.NewClientFromToken(token)
+	if err != nil {
+		return releaseDeps{}, err
+	}
 	return releaseDeps{
 		Client:    client,
 		Auth:      release.TokenAuth(token),

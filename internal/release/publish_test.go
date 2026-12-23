@@ -13,7 +13,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	gh "github.com/google/go-github/v86/github"
+	gh "github.com/google/go-github/v94/github"
 	"github.com/migueleliasweb/go-github-mock/src/mock"
 
 	"github.com/bombfork/releaser/internal/adapter/generic"
@@ -112,7 +112,7 @@ func buildPublishMock(t *testing.T, b publishMockBehavior) (*http.Client, *publi
 			mock.GetReposByOwnerByRepo,
 			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				_ = json.NewEncoder(w).Encode(gh.Repository{
-					DefaultBranch: gh.Ptr("main"),
+					DefaultBranch: new("main"),
 				})
 			}),
 		),
@@ -134,7 +134,7 @@ func buildPublishMock(t *testing.T, b publishMockBehavior) (*http.Client, *publi
 				// Default fixture: a single tag matching what initPublishFixture
 				// pushed locally, so existing tests continue to see latest=v0.1.0.
 				_ = json.NewEncoder(w).Encode([]gh.RepositoryTag{
-					{Name: gh.Ptr("v0.1.0")},
+					{Name: new("v0.1.0")},
 				})
 			}),
 		),
@@ -147,8 +147,8 @@ func buildPublishMock(t *testing.T, b publishMockBehavior) (*http.Client, *publi
 					return
 				}
 				_ = json.NewEncoder(w).Encode(gh.RepositoryRelease{
-					ID:      gh.Ptr(int64(7)),
-					TagName: gh.Ptr("v0.2.0"),
+					ID:      int64(7),
+					TagName: "v0.2.0",
 				})
 			}),
 		),
@@ -168,8 +168,8 @@ func buildPublishMock(t *testing.T, b publishMockBehavior) (*http.Client, *publi
 					return
 				}
 				_ = json.NewEncoder(w).Encode(gh.ReleaseAsset{
-					ID:   gh.Ptr(int64(c.uploadAsset.Load())),
-					Name: gh.Ptr("asset"),
+					ID:   new(int64(c.uploadAsset.Load())),
+					Name: new("asset"),
 				})
 			}),
 		),
@@ -222,14 +222,14 @@ func TestPublish_AllAssetsAttachedIsNoOpUpload(t *testing.T) {
 	httpClient, c := buildPublishMock(t, publishMockBehavior{
 		getReleaseResponse: func(w http.ResponseWriter) {
 			_ = json.NewEncoder(w).Encode(gh.RepositoryRelease{
-				ID:      gh.Ptr(int64(42)),
-				TagName: gh.Ptr("v0.2.0"),
+				ID:      int64(42),
+				TagName: "v0.2.0",
 			})
 		},
 		listAssetsResponse: func(w http.ResponseWriter) {
 			_ = json.NewEncoder(w).Encode([]gh.ReleaseAsset{
-				{ID: gh.Ptr(int64(1)), Name: gh.Ptr("releaser_linux_amd64.tar.gz")},
-				{ID: gh.Ptr(int64(2)), Name: gh.Ptr("releaser_darwin_arm64.tar.gz")},
+				{ID: new(int64(1)), Name: new("releaser_linux_amd64.tar.gz")},
+				{ID: new(int64(2)), Name: new("releaser_darwin_arm64.tar.gz")},
 			})
 		},
 	})
@@ -253,8 +253,8 @@ func TestPublish_ReleaseExistsButNoAssetsUploadsAll(t *testing.T) {
 	httpClient, c := buildPublishMock(t, publishMockBehavior{
 		getReleaseResponse: func(w http.ResponseWriter) {
 			_ = json.NewEncoder(w).Encode(gh.RepositoryRelease{
-				ID:      gh.Ptr(int64(42)),
-				TagName: gh.Ptr("v0.2.0"),
+				ID:      int64(42),
+				TagName: "v0.2.0",
 			})
 		},
 		listAssetsResponse: func(w http.ResponseWriter) {
@@ -410,7 +410,7 @@ func TestPublish_SummaryOnNoOp(t *testing.T) {
 
 	httpClient, _ := buildPublishMock(t, publishMockBehavior{
 		listTagsResponse: func(w http.ResponseWriter) {
-			_ = json.NewEncoder(w).Encode([]gh.RepositoryTag{{Name: gh.Ptr("v0.2.0")}})
+			_ = json.NewEncoder(w).Encode([]gh.RepositoryTag{{Name: new("v0.2.0")}})
 		},
 		getReleaseResponse: func(w http.ResponseWriter) {
 			mock.WriteError(w, http.StatusInternalServerError, "unexpected")
@@ -467,7 +467,7 @@ func TestPublish_IgnoresLocalOnlyTagInLatestDecision(t *testing.T) {
 	httpClient, c := buildPublishMock(t, publishMockBehavior{
 		// Remote only knows about v0.1.0 — the fixture's pushed tag.
 		listTagsResponse: func(w http.ResponseWriter) {
-			_ = json.NewEncoder(w).Encode([]gh.RepositoryTag{{Name: gh.Ptr("v0.1.0")}})
+			_ = json.NewEncoder(w).Encode([]gh.RepositoryTag{{Name: new("v0.1.0")}})
 		},
 		getReleaseResponse: func(w http.ResponseWriter) {
 			mock.WriteError(w, http.StatusNotFound, "release not found")
@@ -525,8 +525,8 @@ func TestPublish_CurrentMatchesLatestUploadsMissingAssets(t *testing.T) {
 	httpClient, c := buildPublishMock(t, publishMockBehavior{
 		getReleaseResponse: func(w http.ResponseWriter) {
 			_ = json.NewEncoder(w).Encode(gh.RepositoryRelease{
-				ID:      gh.Ptr(int64(42)),
-				TagName: gh.Ptr("v0.1.0"),
+				ID:      int64(42),
+				TagName: "v0.1.0",
 			})
 		},
 		listAssetsResponse: func(w http.ResponseWriter) {
@@ -579,7 +579,7 @@ func TestPublish_CurrentBehindLatestTagIsNoop(t *testing.T) {
 
 	httpClient, c := buildPublishMock(t, publishMockBehavior{
 		listTagsResponse: func(w http.ResponseWriter) {
-			_ = json.NewEncoder(w).Encode([]gh.RepositoryTag{{Name: gh.Ptr("v0.2.0")}})
+			_ = json.NewEncoder(w).Encode([]gh.RepositoryTag{{Name: new("v0.2.0")}})
 		},
 		getReleaseResponse: func(w http.ResponseWriter) {
 			mock.WriteError(w, http.StatusInternalServerError, "unexpected call to GetReleaseByTag")

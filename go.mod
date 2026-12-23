@@ -8,7 +8,7 @@ require (
 	github.com/charmbracelet/bubbletea v1.3.11
 	github.com/charmbracelet/lipgloss v1.1.1
 	github.com/go-git/go-git/v5 v5.19.5
-	github.com/google/go-github/v86 v86.0.0
+	github.com/google/go-github/v94 v94.0.0
 	github.com/migueleliasweb/go-github-mock v1.5.0
 	github.com/spf13/cobra v1.10.2
 	golang.org/x/term v0.49.0
@@ -57,6 +57,7 @@ require (
 	github.com/xo/terminfo v1.3.1 // indirect
 	golang.org/x/crypto v0.62.0 // indirect
 	golang.org/x/net v0.65.0 // indirect
+	golang.org/x/oauth2 v0.38.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
