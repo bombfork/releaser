@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	gh "github.com/google/go-github/v86/github"
+	gh "github.com/google/go-github/v94/github"
 	"github.com/migueleliasweb/go-github-mock/src/mock"
 
 	"github.com/bombfork/releaser/internal/adapter/generic"
@@ -84,13 +84,13 @@ func TestPublish_DryRunWithExistingReleaseListsAssets(t *testing.T) {
 	httpClient, c := buildPublishMock(t, publishMockBehavior{
 		getReleaseResponse: func(w http.ResponseWriter) {
 			_ = json.NewEncoder(w).Encode(gh.RepositoryRelease{
-				ID:      gh.Ptr(int64(42)),
-				TagName: gh.Ptr("v0.2.0"),
+				ID:      int64(42),
+				TagName: "v0.2.0",
 			})
 		},
 		listAssetsResponse: func(w http.ResponseWriter) {
 			_ = json.NewEncoder(w).Encode([]gh.ReleaseAsset{
-				{ID: gh.Ptr(int64(1)), Name: gh.Ptr("releaser_linux_amd64.tar.gz")},
+				{ID: new(int64(1)), Name: new("releaser_linux_amd64.tar.gz")},
 			})
 		},
 	})

@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	gh "github.com/google/go-github/v86/github"
+	gh "github.com/google/go-github/v94/github"
 	"github.com/migueleliasweb/go-github-mock/src/mock"
 
 	releasergh "github.com/bombfork/releaser/internal/github"
@@ -19,10 +19,10 @@ func TestGetReleaseByTag_Happy(t *testing.T) {
 		mock.WithRequestMatch(
 			mock.GetReposReleasesTagsByOwnerByRepoByTag,
 			gh.RepositoryRelease{
-				ID:      gh.Ptr(int64(42)),
-				TagName: gh.Ptr("v1.0.0"),
-				Name:    gh.Ptr("Release 1.0.0"),
-				Body:    gh.Ptr("notes"),
+				ID:      int64(42),
+				TagName: "v1.0.0",
+				Name:    new("Release 1.0.0"),
+				Body:    new("notes"),
 			},
 		),
 	)
@@ -57,8 +57,8 @@ func TestGetLatestRelease_Happy(t *testing.T) {
 		mock.WithRequestMatch(
 			mock.GetReposReleasesLatestByOwnerByRepo,
 			gh.RepositoryRelease{
-				ID:      gh.Ptr(int64(7)),
-				TagName: gh.Ptr("v0.14.1"),
+				ID:      int64(7),
+				TagName: "v0.14.1",
 			},
 		),
 	)
@@ -93,9 +93,9 @@ func TestCreateRelease_Happy(t *testing.T) {
 		mock.WithRequestMatch(
 			mock.PostReposReleasesByOwnerByRepo,
 			gh.RepositoryRelease{
-				ID:      gh.Ptr(int64(99)),
-				TagName: gh.Ptr("v0.2.0"),
-				Name:    gh.Ptr("Release 0.2.0"),
+				ID:      int64(99),
+				TagName: "v0.2.0",
+				Name:    new("Release 0.2.0"),
 			},
 		),
 	)
@@ -118,7 +118,7 @@ func TestResolveRefToSHA_Happy(t *testing.T) {
 	httpClient := mock.NewMockedHTTPClient(
 		mock.WithRequestMatch(
 			mock.GetReposCommitsByOwnerByRepoByRef,
-			gh.RepositoryCommit{SHA: gh.Ptr("0123456789abcdef0123456789abcdef01234567")},
+			gh.RepositoryCommit{SHA: new("0123456789abcdef0123456789abcdef01234567")},
 		),
 	)
 	c := releasergh.NewClient(httpClient)
@@ -152,9 +152,9 @@ func TestListTagNames_Happy(t *testing.T) {
 		mock.WithRequestMatch(
 			mock.GetReposTagsByOwnerByRepo,
 			[]gh.RepositoryTag{
-				{Name: gh.Ptr("v1.2.0")},
-				{Name: gh.Ptr("v1.1.0")},
-				{Name: gh.Ptr("v1.0.0")},
+				{Name: new("v1.2.0")},
+				{Name: new("v1.1.0")},
+				{Name: new("v1.0.0")},
 			},
 		),
 	)
@@ -173,8 +173,8 @@ func TestListReleaseAssets_Happy(t *testing.T) {
 		mock.WithRequestMatch(
 			mock.GetReposReleasesAssetsByOwnerByRepoByReleaseId,
 			[]gh.ReleaseAsset{
-				{ID: gh.Ptr(int64(1)), Name: gh.Ptr("a.tar.gz"), Size: gh.Ptr(1024)},
-				{ID: gh.Ptr(int64(2)), Name: gh.Ptr("b.tar.gz"), Size: gh.Ptr(2048)},
+				{ID: new(int64(1)), Name: new("a.tar.gz"), Size: new(1024)},
+				{ID: new(int64(2)), Name: new("b.tar.gz"), Size: new(2048)},
 			},
 		),
 	)
@@ -202,9 +202,9 @@ func TestUploadReleaseAsset_Happy(t *testing.T) {
 		mock.WithRequestMatch(
 			mock.PostReposReleasesAssetsByOwnerByRepoByReleaseId,
 			gh.ReleaseAsset{
-				ID:   gh.Ptr(int64(7)),
-				Name: gh.Ptr("release.tar.gz"),
-				Size: gh.Ptr(7),
+				ID:   new(int64(7)),
+				Name: new("release.tar.gz"),
+				Size: new(7),
 			},
 		),
 	)
@@ -224,11 +224,11 @@ func TestGetPRByHead_Happy(t *testing.T) {
 			mock.GetReposPullsByOwnerByRepo,
 			[]gh.PullRequest{
 				{
-					Number: gh.Ptr(12),
-					Title:  gh.Ptr("Release 0.2.0"),
-					State:  gh.Ptr("open"),
-					Head:   &gh.PullRequestBranch{Ref: gh.Ptr("releaser/pending-release")},
-					Base:   &gh.PullRequestBranch{Ref: gh.Ptr("main")},
+					Number: new(12),
+					Title:  new("Release 0.2.0"),
+					State:  new("open"),
+					Head:   &gh.PullRequestBranch{Ref: new("releaser/pending-release")},
+					Base:   &gh.PullRequestBranch{Ref: new("main")},
 				},
 			},
 		),
@@ -262,11 +262,11 @@ func TestCreatePR_Happy(t *testing.T) {
 		mock.WithRequestMatch(
 			mock.PostReposPullsByOwnerByRepo,
 			gh.PullRequest{
-				Number: gh.Ptr(7),
-				Title:  gh.Ptr("Release 0.2.0"),
-				State:  gh.Ptr("open"),
-				Head:   &gh.PullRequestBranch{Ref: gh.Ptr("releaser/pending-release")},
-				Base:   &gh.PullRequestBranch{Ref: gh.Ptr("main")},
+				Number: new(7),
+				Title:  new("Release 0.2.0"),
+				State:  new("open"),
+				Head:   &gh.PullRequestBranch{Ref: new("releaser/pending-release")},
+				Base:   &gh.PullRequestBranch{Ref: new("main")},
 			},
 		),
 	)
@@ -290,7 +290,7 @@ func TestGetRepo_ReturnsDefaultBranch(t *testing.T) {
 		mock.WithRequestMatch(
 			mock.GetReposByOwnerByRepo,
 			gh.Repository{
-				DefaultBranch: gh.Ptr("trunk"),
+				DefaultBranch: new("trunk"),
 			},
 		),
 	)
@@ -325,9 +325,9 @@ func TestUpdatePR_TitleAndBody(t *testing.T) {
 		mock.WithRequestMatch(
 			mock.PatchReposPullsByOwnerByRepoByPullNumber,
 			gh.PullRequest{
-				Number: gh.Ptr(7),
-				Title:  gh.Ptr("Release 0.3.0"),
-				Body:   gh.Ptr("updated notes"),
+				Number: new(7),
+				Title:  new("Release 0.3.0"),
+				Body:   new("updated notes"),
 			},
 		),
 	)
