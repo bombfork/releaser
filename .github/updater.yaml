@@ -10,6 +10,12 @@
 #   post_update: command    replaces what the packager runs after an update
 instances:
   actions: {}
-  go: {}
+  go:
+    # v2 of these modules lives under another module path (charm.land/...),
+    # which updater cannot move to.
+    no_major:
+      - github.com/charmbracelet/bubbles
+      - github.com/charmbracelet/bubbletea
+      - github.com/charmbracelet/lipgloss
   mise: {}
   releaser: {}
