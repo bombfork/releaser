@@ -1,0 +1,15 @@
+# Configuration of updater: https://github.com/bombfork/updater
+#
+# updater keeps the instances listed here up to date. An instance it detects
+# that is not listed is left alone until it is added.
+#
+# Per instance:
+#   disabled: true          leave the instance alone
+#   pin: [name, ...]        dependencies that are never updated
+#   no_major: [name, ...]   dependencies for which no major update is proposed
+#   post_update: command    replaces what the packager runs after an update
+instances:
+  actions: {}
+  go: {}
+  mise: {}
+  releaser: {}
