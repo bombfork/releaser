@@ -20,7 +20,19 @@ import (
 // returned writer appends to that file. Otherwise it discards writes.
 // Callers must Close() when done; the no-op variant's Close is a no-op.
 func openStepSummary() io.WriteCloser {
-	path := os.Getenv("GITHUB_STEP_SUMMARY")
+	return openStepFile("GITHUB_STEP_SUMMARY")
+}
+
+// openStepOutputs returns a writer for the step outputs file of GitHub
+// Actions ($GITHUB_OUTPUT), with the same contract as openStepSummary.
+func openStepOutputs() io.WriteCloser {
+	return openStepFile("GITHUB_OUTPUT")
+}
+
+// openStepFile opens for appending the file a GitHub Actions runner
+// names in the given environment variable.
+func openStepFile(env string) io.WriteCloser {
+	path := os.Getenv(env)
 	if path == "" {
 		return nopWriteCloser{io.Discard}
 	}
@@ -146,6 +158,8 @@ func prepareRelease(cmd *cobra.Command, repoRoot string, dryRun bool, client **g
 	*client = deps.Client
 	sw := openStepSummary()
 	defer func() { _ = sw.Close() }()
+	ow := openStepOutputs()
+	defer func() { _ = ow.Close() }()
 	return release.Prepare(cmd.Context(), repoRoot, release.PrepareInputs{
 		Config:       *cfg,
 		Adapter:      ad,
@@ -155,6 +169,7 @@ func prepareRelease(cmd *cobra.Command, repoRoot string, dryRun bool, client **g
 		DryRun:       dryRun,
 		Stdout:       cmd.OutOrStdout(),
 		Summary:      sw,
+		Outputs:      ow,
 	})
 }
 
@@ -214,6 +229,8 @@ func publishRelease(cmd *cobra.Command, repoRoot string, force, dryRun bool, cli
 	*client = deps.Client
 	sw := openStepSummary()
 	defer func() { _ = sw.Close() }()
+	ow := openStepOutputs()
+	defer func() { _ = ow.Close() }()
 	return release.Publish(cmd.Context(), repoRoot, release.PublishInputs{
 		Config:       *cfg,
 		Adapter:      ad,
@@ -224,6 +241,7 @@ func publishRelease(cmd *cobra.Command, repoRoot string, force, dryRun bool, cli
 		Force:        force,
 		DryRun:       dryRun,
 		Summary:      sw,
+		Outputs:      ow,
 	})
 }
 

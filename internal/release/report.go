@@ -247,6 +247,41 @@ func releaseLink(repo, tag string) string {
 	return fmt.Sprintf("[Release %s](https://github.com/%s/releases/tag/%s)", tag, repo, tag)
 }
 
+// writePrepareOutputs writes the step outputs of `release prepare`, in
+// the `name=value` form of $GITHUB_OUTPUT:
+//
+//   - pull-request: URL of the pending-release pull request, when the
+//     run left one open.
+//
+// A dry run and a failed run write nothing: an output says what was
+// done, and the steps that follow act on it.
+func writePrepareOutputs(w io.Writer, r *prepareReport, runErr error) {
+	if runErr != nil || r.DryRun || r.PRNumber <= 0 || r.Repo == "" {
+		return
+	}
+	_, _ = fmt.Fprintf(w, "pull-request=https://github.com/%s/pull/%d\n", r.Repo, r.PRNumber)
+}
+
+// writePublishOutputs writes the step outputs of `release publish`, in
+// the `name=value` form of $GITHUB_OUTPUT:
+//
+//   - published: "true" when this run published something: it created
+//     the release, or attached assets a previous run had left missing.
+//   - tag, release-url: the release, when published is "true".
+//
+// A run that found the release complete publishes nothing, so that
+// running the workflow again does not announce the release twice. A dry
+// run and a failed run write nothing.
+func writePublishOutputs(w io.Writer, r *publishReport, runErr error) {
+	if runErr != nil || r.DryRun || r.Repo == "" || r.Tag == "" {
+		return
+	}
+	if !r.ReleaseCreated && r.AssetsUploaded == 0 {
+		return
+	}
+	_, _ = fmt.Fprintf(w, "published=true\ntag=%s\nrelease-url=https://github.com/%s/releases/tag/%s\n", r.Tag, r.Repo, r.Tag)
+}
+
 // optionalCount returns "" for zero so writeKVTable renders an em-dash;
 // otherwise the decimal string. Keeps the table clean when the field
 // wasn't populated yet (e.g. on the error path before the plan was built).

@@ -55,6 +55,11 @@ type PublishInputs struct {
 	// handle to $GITHUB_STEP_SUMMARY when set; tests pass a bytes.Buffer
 	// to inspect the content. Defaults to io.Discard when nil.
 	Summary io.Writer
+
+	// Outputs receives the step outputs of a successful run, as
+	// `name=value` lines. CLI callers pass an append-mode handle to
+	// $GITHUB_OUTPUT when set. Defaults to io.Discard when nil.
+	Outputs io.Writer
 }
 
 // Publish performs the side-effecting half of a release. It reads the
@@ -79,8 +84,14 @@ func Publish(ctx context.Context, repoRoot string, in PublishInputs) (retErr err
 		sum = io.Discard
 	}
 
+	outputs := in.Outputs
+	if outputs == nil {
+		outputs = io.Discard
+	}
+
 	report := &publishReport{DryRun: in.DryRun}
 	defer func() { writePublishSummary(sum, report, retErr) }()
+	defer func() { writePublishOutputs(outputs, report, retErr) }()
 
 	owner, repoName, err := DetectRepoSlug(repoRoot)
 	if err != nil {
