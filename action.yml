@@ -36,6 +36,24 @@ inputs:
     required: false
     default: ${{ github.workspace }}
 
+outputs:
+  published:
+    description: |
+      "true" when this run published something: `release publish` created the
+      release, or attached assets a previous run had left missing. Empty
+      otherwise, in particular for `release prepare`, for a dry run, and when
+      the release was already complete.
+    value: ${{ steps.run.outputs.published }}
+  tag:
+    description: Tag of the release, when `published` is "true".
+    value: ${{ steps.run.outputs.tag }}
+  release-url:
+    description: URL of the release, when `published` is "true".
+    value: ${{ steps.run.outputs.release-url }}
+  pull-request:
+    description: URL of the pending-release pull request `release prepare` left open. Empty when there is none, and for a dry run.
+    value: ${{ steps.run.outputs.pull-request }}
+
 runs:
   using: composite
   steps:
@@ -124,6 +142,7 @@ runs:
         chmod +x "${dest}/releaser"
 
     - name: Run releaser
+      id: run
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       env:
