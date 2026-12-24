@@ -102,6 +102,35 @@ To make an outdated pin visible, `releaser release prepare` and `releaser releas
 
 The check is best-effort: if the latest release cannot be determined within a few seconds, the run proceeds without it.
 
+### Outputs
+
+| Output | |
+|---|---|
+| `published` | `true` when the run published something: `release publish` created the release, or attached the assets a previous run had left missing. Empty otherwise: for `release prepare`, for a dry run, and when the release was already complete, so that running the workflow again does not report the release twice |
+| `tag`, `release-url` | the release, when `published` is `true` |
+| `pull-request` | URL of the pending-release pull request `release prepare` left open; empty when there is none, and for a dry run |
+
+A failed run sets none of them.
+
+### Announcements
+
+The generated workflow is not edited by hand, so the announcements are asked for in the configuration. With a `notify` block, `releaser generate` adds the steps that announce on Discord what releaser did, with [notifier](https://github.com/bombfork/notifier):
+
+```yaml
+notify:
+  discord:
+    webhook_secret: DISCORD_WEBHOOK
+```
+
+`webhook_secret` is the name of a workflow secret that holds the URL of a Discord webhook, not the URL: anything that is not a name is refused. Two steps are added after releaser:
+
+- a published release is announced, with a link to it. An announcement that does not get through leaves the run green: the release is out;
+- a failed run is announced, with a link to it. Not for a dry run.
+
+Nothing about the announcements keeps releaser from running. When the secret is not set, or is not a Discord webhook URL, the release is prepared and published all the same: the announcing step shows as failed in a run that stays green, and nothing reaches Discord.
+
+Without the block the workflow is what it was, and nothing is announced. The notifier action is pinned to a commit by releaser, and moves when a newer releaser generates the workflow again.
+
 ## Scope of v1
 
 Single-project repositories only. The user provides:

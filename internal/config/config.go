@@ -8,6 +8,7 @@ package config
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 )
 
@@ -37,6 +38,40 @@ type Config struct {
 	Commit    Commit    `yaml:"commit,omitempty"    desc:"Commit-convention overrides for the conventional-commit to bump-level mapping"`
 	Workflows Workflows `yaml:"workflows,omitempty" desc:"File names for the workflows produced by 'releaser generate'"`
 	Release   Release   `yaml:"release,omitempty"   desc:"Pending-release branch, default branch, and workflow auth used by 'releaser prepare'"`
+	Notify    Notify    `yaml:"notify,omitempty"    desc:"Announcements the generated workflow makes with bombfork/notifier: a published release, a failed run. Nothing is announced when empty"`
+}
+
+// Notify says where the generated workflow announces what it did. It is
+// consumed by `releaser generate` only: the binary itself sends nothing.
+type Notify struct {
+	Discord *NotifyDiscord `yaml:"discord,omitempty" desc:"Announce on Discord, through an incoming webhook"`
+}
+
+// NotifyDiscord names the workflow secret that carries the Discord
+// webhook URL. Only the name is stored in the releaser configuration.
+type NotifyDiscord struct {
+	WebhookSecret string `yaml:"webhook_secret" desc:"Workflow secret (under secrets.*) holding the URL of the Discord webhook"`
+}
+
+// secretName is what GitHub accepts as the name of a secret.
+var secretName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+
+// Validate checks that the Notify block can be rendered into a
+// workflow. The secret name lands inside a `${{ secrets.<name> }}`
+// expression, so anything that is not a name is rejected rather than
+// written: a webhook URL pasted here would otherwise be committed.
+func (n Notify) Validate() error {
+	if n.Discord == nil {
+		return nil
+	}
+	name := n.Discord.WebhookSecret
+	if name == "" {
+		return fmt.Errorf("notify.discord.webhook_secret is required when notify.discord is set")
+	}
+	if !secretName.MatchString(name) {
+		return fmt.Errorf("notify.discord.webhook_secret must be the name of a workflow secret (letters, digits and underscores), not its value")
+	}
+	return nil
 }
 
 // Adapter is the stack-adapter-owned configuration block. The shared

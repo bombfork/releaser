@@ -97,6 +97,9 @@ jobs:
           echo "Selected command: $cmd"
 
       - name: Run releaser
+<<- if .Notifier >>
+        id: releaser
+<<- end >>
         uses: bombfork/releaser@<< .ActionRef >>
         with:
           version: << .ActionVersion >>
@@ -104,3 +107,34 @@ jobs:
           app-id: ${{ vars.<< .AuthAppIDVar >> }}
           app-installation-id: ${{ vars.<< .AuthInstallationIDVar >> }}
           app-private-key: ${{ secrets.<< .AuthPrivateKeySecret >> }}
+<<- with .Notifier >>
+
+      # notifier (https://github.com/bombfork/notifier) announces what
+      # releaser did, after it: nothing about the announcements keeps a
+      # release from being prepared or published. Set by the notify block
+      # of the releaser configuration.
+      - name: Announce the release
+        if: ${{ steps.releaser.outputs.published == 'true' }}
+        # The release is out: an announcement that did not get through, or
+        # a secret that is not set, does not make the run a failure. The
+        # step still shows as failed in the run.
+        continue-on-error: true
+        uses: bombfork/notifier@<< .SHA >> # << .Version >>
+        with:
+          version: << .Version >>
+          channels: discord
+          discord-webhook-url: ${{ secrets.<< .DiscordWebhookSecret >> }}
+          status: success
+          title: ${{ github.repository }} ${{ steps.releaser.outputs.tag }} is released
+          url: ${{ steps.releaser.outputs.release-url }}
+      - name: Announce a failure
+        if: ${{ failure() && !inputs.dry_run }}
+        uses: bombfork/notifier@<< .SHA >> # << .Version >>
+        with:
+          version: << .Version >>
+          channels: discord
+          discord-webhook-url: ${{ secrets.<< .DiscordWebhookSecret >> }}
+          status: failure
+          title: releaser failed in ${{ github.repository }}
+          url: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+<<- end >>

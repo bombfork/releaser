@@ -62,6 +62,16 @@ func GenerateFiles(in Inputs) (map[string][]byte, error) {
 		data.AuthInstallationIDVar = rel.Auth.App.InstallationIDVar
 		data.AuthPrivateKeySecret = rel.Auth.App.PrivateKeySecret
 	}
+	if err := in.Config.Notify.Validate(); err != nil {
+		return nil, err
+	}
+	if discord := in.Config.Notify.Discord; discord != nil {
+		data.Notifier = &notifierData{
+			SHA:                  notifierSHA,
+			Version:              notifierVersion,
+			DiscordWebhookSecret: discord.WebhookSecret,
+		}
+	}
 	body, err := render("release.yml.tmpl", data)
 	if err != nil {
 		return nil, err
@@ -100,6 +110,25 @@ type templateData struct {
 	AuthAppIDVar          string
 	AuthInstallationIDVar string
 	AuthPrivateKeySecret  string
+	// Notifier is nil when the configuration asks for no announcement:
+	// the workflow is then rendered without any notifier step.
+	Notifier *notifierData
+}
+
+// The release of bombfork/notifier the generated workflow announces
+// with. It is pinned here, like actions/checkout in the template, so
+// that generating twice gives the same file; a generated workflow is
+// not edited, so the pin only moves with a release of releaser. Bump
+// both together, to a tag and the commit it points at.
+const (
+	notifierVersion = "v0.1.0"
+	notifierSHA     = "3c74a892494ad8b7d9d3d494ee2816f91cf8c441"
+)
+
+type notifierData struct {
+	SHA                  string
+	Version              string
+	DiscordWebhookSecret string
 }
 
 // render reads the named template, executes it with data, and returns
