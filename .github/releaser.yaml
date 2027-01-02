@@ -20,6 +20,9 @@ adapter:
         locations:
             - path: internal/cli/root.go
               regex: ^var Version = "(.*)"$
+commit:
+    conventions:
+        deps: patch
 release:
     default_branch: main
     auth:
